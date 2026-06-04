@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple of Fortune - Agent Control Only Panel</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #05140b 0%, #0a2517 100%);
+            color: #ffffff; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px;
+        }
+        .admin-container {
+            width: 100%; max-width: 450px; min-height: 750px; background-color: #031109; border-radius: 20px;
+            overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.8); display: flex; flex-direction: column; padding: 20px; border: 2px solid #164c30; position: relative;
+        }
+
+        /* Top Header */
+        .admin-header {
+            display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #092e1a 0%, #114a2b 100%);
+            padding: 15px; border-radius: 12px; border: 1px solid #1c5e39; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .admin-title { font-size: 18px; font-weight: bold; color: #f1c40f; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+        .refresh-indicator { font-size: 11px; color: #a2cbb5; background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
+
+        /* Panel Sections */
+        .panel-section { background: #061910; border: 1px solid #124127; border-radius: 14px; padding: 18px; margin-bottom: 18px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }
+        .panel-section-title { font-size: 13px; color: #2ecc71; font-weight: bold; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px; }
+        .panel-input { width: 100%; background: #020a05; border: 1px solid #1a4f32; border-radius: 8px; padding: 12px; color: white; font-weight: bold; margin-bottom: 12px; outline: none; font-size: 14px; transition: border 0.2s; }
+        .panel-input:focus { border-color: #2ecc71; }
+        .panel-btn { width: 100%; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; transition: opacity 0.2s; }
+        .panel-btn:active { opacity: 0.8; }
+        .btn-add-acc { background: linear-gradient(90deg, #2ecc71 0%, #27ae60 100%); color: #020f09; box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3); }
+        
+        /* IO Section */
+        .io-box { display: flex; gap: 10px; }
+        .btn-deposit { background: #2ecc71; color: black; }
+        .btn-withdraw { background: #e74c3c; color: white; }
+
+        /* Account List Area */
+        .list-section { flex-grow: 1; display: flex; flex-direction: column; min-height: 250px; }
+        .panel-acc-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 320px; padding-right: 2px; }
+        .panel-acc-item { background: #05160e; padding: 12px 14px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #0f3621; }
+        .panel-acc-item.selected { border-color: #f1c40f; background: #082215; }
+        .p-acc-info { font-size: 14px; line-height: 1.5; }
+        .p-acc-actions { display: flex; gap: 8px; }
+        .p-action-btn { border: none; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .p-btn-link { background-color: #3884ff; color: white; }
+        .p-btn-io { background-color: #f1c40f; color: black; }
+
+        /* Custom Scrollbar */
+        .panel-acc-list::-webkit-scrollbar { width: 6px; }
+        .panel-acc-list::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        .panel-acc-list::-webkit-scrollbar-thumb { background: #124127; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="admin-container">
+    
+    <div class="admin-header">
+        <div class="admin-title">👑 Agent Control Panel</div>
+        <div class="refresh-indicator" onclick="location.reload()" style="cursor:pointer;">🔄 Refresh အပ်ဒိတ်</div>
+    </div>
+
+    <div class="panel-section">
+        <div class="panel-section-title">👤 ကစားသမားအကောင့်အသစ် ဖွင့်ရန်</div>
+        <input type="text" id="p-username" class="panel-input" placeholder="User နာမည်ထည့်ပါ (ဥပမာ: kyakya)...">
+        <input type="number" id="p-balance" class="panel-input" placeholder="အစပျိုး Point ထည့်ပါ (ဥပမာ: 5000)...">
+        <button class="panel-btn btn-add-acc" onclick="adminCreateAccount()">အကောင့်ဆောက်ပြီး Game Link ထုတ်မည်</button>
+    </div>
+
+    <div class="panel-section" id="p-io-section" style="display:none;">
+        <div class="panel-section-title" style="color: #f1c40f;">💰 Point သွင်း/ထုတ်မည် -> (<span id="p-target-user" style="color:#fff;">None</span>)</div>
+        <input type="number" id="p-io-amount" class="panel-input" placeholder="Point ပမာဏ ရိုက်ထည့်ပါ...">
+        <div class="io-box">
+            <button class="panel-btn btn-deposit" onclick="adminProcessIO('deposit')">➕ Point သွင်းမည်</button>
+            <button class="panel-btn btn-withdraw" onclick="adminProcessIO('withdraw')">➖ Point ထုတ်မည်</button>
+        </div>
+    </div>
+
+    <div class="panel-section list-section">
+        <div class="panel-section-title" style="color: #a2cbb5;">📋 လက်ရှိ ကစားသမားများ စာရင်း</div>
+        <div class="panel-acc-list" id="p-list-container">
+            </div>
+    </div>
+
+</div>
+
+<script>
+    // LocalStorage ထဲက နိုင်/ရှုံး ဒေတာ အားလုံးကို ဖတ်ယူသည်
+    let usersDatabase = JSON.parse(localStorage.getItem('usersDB')) || [];
+    let selectedAdminUserIdx = null;
+
+    // စာမျက်နှာ စပွင့်တာနဲ့ Player List ကို တန်းပြရန်
+    window.addEventListener('load', () => {
+        renderAdminAccounts();
+    });
+
+    // အကောင့်အသစ်ဆောက်ခြင်း
+    function adminCreateAccount() {
+        const nameInp = document.getElementById('p-username');
+        const balInp = document.getElementById('p-balance');
+        let name = nameInp.value.trim().replace(/\s+/g, ''); 
+        let bal = parseInt(balInp.value) || 0;
+
+        if(!name) { alert("⚠️ ကစားသမား အကောင့်နာမည် ထည့်ပါ!"); return; }
+        
+        // နာမည်တူရှိမရှိ ပြန်စစ်သည်
+        usersDatabase = JSON.parse(localStorage.getItem('usersDB')) || [];
+        if(usersDatabase.some(u => u.username.toLowerCase() === name.toLowerCase())) {
+            alert("⚠️ ဤအကောင့်နာမည် ရှိပြီးသားဖြစ်သည်!"); return;
+        }
+
+        usersDatabase.push({ username: name, balance: bal });
+        localStorage.setItem('usersDB', JSON.stringify(usersDatabase));
+        renderAdminAccounts();
+        
+        nameInp.value = ''; balInp.value = '';
+        generateAndCopyLink(name);
+    }
+
+    // ကစားသမားဆော့ရမည့် Game Link ထုတ်ပေးပြီး Auto-Copy ယူခြင်း
+    function generateAndCopyLink(username) {
+        // သင့်ရဲ့ တကယ့် Game Website Link ဖြစ်တဲ့ 'apple-game' ဆိုတဲ့ လမ်းကြောင်းဆီကို ဦးတည်ပေးပါမယ်
+        let currentUrl = window.location.href;
+        let baseUrl = currentUrl.substring(0, currentUrl.lastIndexOf('/')) + '/apple-game/'; 
+        
+        // အကယ်၍ folder အခွဲမဟုတ်ဘဲ ပင်မဆိုဒ်ဆိုရင် အောက်ကအတိုင်း ညွှန်းပေးပါမယ်
+        if(currentUrl.includes('github.io')) {
+            let githubUser = currentUrl.split('.github.io')[0] + '.github.io';
+            baseUrl = `${githubUser}/apple-game/`; // သင့် Game Repository နာမည်နဲ့ ကွက်တိညှိပါ
+        }
+
+        let playerLink = `${baseUrl}?user=${username}`;
+        
+        navigator.clipboard.writeText(playerLink).then(() => {
+            alert(`✅ အကောင့်အောင်မြင်စွာ ဆောက်ပြီးပါပြီ။\n\n"${username}" အတွက် ဂိမ်းဆော့ရန် Link ကို Clipboard ထဲသို့ ကူးယူပြီးပါပြီ။\n\nကစားသမားထံ လိုင်းပေါ်မှတစ်ဆင့် ပို့ပေးလိုက်ရုံပါပဲဗျာ။`);
+        }).catch(err => {
+            alert(`Link ထွက်ပါပြီ (မကူးမိပါ)- \n${playerLink}`);
+        });
+    }
+
+    // စာရင်းများအားလုံးကို ဆွဲထုတ်ပြသခြင်း (Refresh လုပ်တိုင်း အလိုအလျောက် အပ်ဒိတ်ဖြစ်သည်)
+    function renderAdminAccounts() {
+        const container = document.getElementById('p-list-container');
+        container.innerHTML = '';
+
+        // LocalStorage ထဲက ကစားသမားတွေရဲ့ လက်ရှိ နိုင်/ရှုံး ဖြတ်တောက်ပြီး Point တွေကို ပြန်ဖတ်သည်
+        usersDatabase = JSON.parse(localStorage.getItem('usersDB')) || [];
+
+        if(usersDatabase.length === 0) {
+            container.innerHTML = `<div style="text-align:center; color:#5c866f; font-size:13px; margin-top:20px;">ကစားသမားစာရင်း မရှိသေးပါ။</div>`;
+            return;
+        }
+
+        usersDatabase.forEach((user, index) => {
+            // Admin_Test အကောင့်ကို စာရင်းထဲ ဖျောက်ထားလိုလျှင် ကျော်ရန်
+            if(user.username === "Admin_Test") return;
+
+            let item = document.createElement('div');
+            item.className = 'panel-acc-item';
+            if(selectedAdminUserIdx === index) item.className += ' selected';
+
+            item.innerHTML = `
+                <div class="p-acc-info">
+                    <b>👤 ${user.username}</b><br>
+                    <span style="color:#2ecc71; font-weight:bold; font-size:13px;">လက်ကျန်: ${user.balance.toLocaleString()} K</span>
+                </div>
+                <div class="p-acc-actions">
+                    <button class="p-action-btn p-btn-link" onclick="generateAndCopyLink('${user.username}')">🔗 Link</button>
+                    <button class="p-action-btn p-btn-io" onclick="adminPrepIO(${index})">သွင်း/ထုတ်</button>
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    // သွင်းထုတ်ရန် အကောင့်ရွေးချယ်ခြင်း
+    function adminPrepIO(index) {
+        selectedAdminUserIdx = index;
+        document.getElementById('p-target-user').innerText = usersDatabase[index].username;
+        document.getElementById('p-io-section').style.display = 'block';
+        renderAdminAccounts(); // ရွေးထားတဲ့ item ကို border ဝါဝါလေး လင်းစေရန်
+    }
+
+    // ငွေသွင်းငွေထုတ် တကယ်ပြုလုပ်ခြင်း
+    function adminProcessIO(type) {
+        if(selectedAdminUserIdx === null) return;
+        const amtInp = document.getElementById('p-io-amount');
+        let amt = parseInt(amtInp.value);
+
+        if(isNaN(amt) || amt <= 0) { alert("⚠️ မှန်ကန်သော ပမာဏ ရိုက်ထည့်ပါ!"); return; }
+
+        usersDatabase = JSON.parse(localStorage.getItem('usersDB')) || usersDatabase;
+
+        if(type === 'deposit') {
+            usersDatabase[selectedAdminUserIdx].balance += amt;
+            alert(`✅ ${usersDatabase[selectedAdminUserIdx].username} ထံသို့ Point +${amt.toLocaleString()} K သွင်းပြီးပါပြီ။`);
+        } else {
+            if(usersDatabase[selectedAdminUserIdx].balance < amt) { alert("❌ ကစားသမား၏ လက်ကျန် Point မလုံလောက်ပါ!"); return; }
+            usersDatabase[selectedAdminUserIdx].balance -= amt;
+            alert(`✅ ${usersDatabase[selectedAdminUserIdx].username} ထံမှ Point -${amt.toLocaleString()} K ထုတ်ပြီးပါပြီ။`);
+        }
+        
+        localStorage.setItem('usersDB', JSON.stringify(usersDatabase));
+        renderAdminAccounts();
+        amtInp.value = '';
+        document.getElementById('p-io-section').style.display = 'none';
+        selectedAdminUserIdx = null;
+    }
+</script>
+
+</body>
+</html>
